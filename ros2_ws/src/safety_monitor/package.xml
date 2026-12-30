@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>safety_monitor</name><version>0.1.0</version>
+  <description>Speed limit from hand distance and hand speed (not a certified safety function)</description>
+  <maintainer email="noreply@example.com">Ali Ahmadi</maintainer><license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend><depend>geometry_msgs</depend><depend>tool_interfaces</depend>
+  <test_depend>ament_cmake_gtest</test_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>
