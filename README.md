@@ -19,6 +19,8 @@ Video (60 s, half speed): [video/tool_helper.mp4](video/tool_helper.mp4)
   both beat waiting (3.50 s).
 - **When is waiting better?** With a random order, waiting beats the first guess as soon as a wrong start costs more than about
   0.6 times the measured value. Robot C stayed faster than waiting up to 4 times the measured cost, the highest value tested.
+- **Why is C good?** About half of its gain over the first guess comes from correcting itself while the hand still moves. The exact cost limit hardly
+  matters here: a robot that follows its best guess at every frame was as fast as C ([further experiments](NEXT_EXPERIMENTS.md)).
 
 ## Results
 100 runs per robot and work order, same arm, same planner, same reaches. Mean with 95% bootstrap interval.
@@ -84,13 +86,13 @@ multiplied by 0.25 to 4, and C uses the matching limit.
 - Tools are **fixed to the gripper on contact** (a weld, if the fingers are within 10 x 25 x 15 mm of the grip point). Grasp friction is not simulated, and
   tools do not collide with the holder or each other. A test checks that held tools pass the others with more than 5 cm between their axes.
 - The safety distance is a simplified rule and **not a certified safety function**. The hand is one ball; the forearm is ignored.
-- Robot C differs from B in two things: when it starts, and that it may correct itself before the hand arrives. Step 3 does not separate them.
+- Robot C differs from B in two things: when it starts, and that it may correct itself before the hand arrives. Step 3 does not separate them, step 9 does.
 - The decision limit uses one average saving and loss (start at 50% of the reach), although both change during the reach.
 - The planner stops at every waypoint, so all times are longer than a tuned robot would need.
 - The holder is 560 mm long, more than most 3D printers can make in one piece. It was not printed.
 
 ## Status
-Done: steps 0 to 6 and 8 (this README and LEARN.md); further experiments (step 9) are in [NEXT_EXPERIMENTS.md](NEXT_EXPERIMENTS.md).
+Done: steps 0 to 6, 8 (this README and LEARN.md) and 9 ([further experiments](NEXT_EXPERIMENTS.md)).
 **Not done: step 7, real hand paths from own phone videos.** Until then the left side of the video shows the simulated hand.
 Run times: [TIMES.md](TIMES.md). What was changed after a first look at results: [step 1](results/step1_notes.md), [step 3](results/step3_notes.md).
 
@@ -102,6 +104,7 @@ git clone --depth 1 --filter=blob:none --sparse https://github.com/google-deepmi
 git -C third_party/mujoco_menagerie sparse-checkout set franka_emika_panda      # used: commit 0b8773ab
 python -m pytest
 python scripts/step1_guess.py && python scripts/step2_costs.py && python scripts/step3_compare.py && python scripts/step4_watch.py
+python scripts/step9_weaknesses.py && python scripts/step9_experiments.py
 python cad/holder.py && python scripts/make_video.py
 ```
 Seeds are fixed. ROS 2: see [ros2_ws/README.md](ros2_ws/README.md).

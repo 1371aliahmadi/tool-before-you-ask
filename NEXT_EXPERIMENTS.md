@@ -54,3 +54,16 @@ limit (0.39) as step 3, compared with robot C from step 3 run by run, 95% bootst
 | 2 "margin" | switch only if the other part is at least 0.20 more likely than the current one | wrong starts per run fall by at least 20% with a random order; time changes by less than 0.05 s | The margin is an improvement only if the tool comes earlier (whole interval below 0) in at least one work order and is not later (whole interval above 0) in the other |
 
 The margin 0.20 is one value chosen without trying others.
+
+## d) Results (run after the plan was committed)
+Table: [results/step9_table.md](results/step9_table.md), raw: `results/step9_raw.csv`, script: `scripts/step9_experiments.py`.
+
+**1 "commit": success rule met, but only just.** Random order: 0.40 s slower than C [0.28, 0.53], which is 50.1% [35%, 69%] of C's gain over B. Fixed order: no clear difference,
++0.02 s [-0.04, 0.09], as expected. So with a random order, about half of C's gain comes from correcting itself and about half from not going with the very first guess.
+"Main reason" is too strong: the data do not show that correcting matters more than the later start.
+
+**2 "margin": no improvement.** 15% fewer wrong starts with a random order (expected: at least 20%, so this expectation was wrong), and no change in time:
++0.004 s [-0.005, 0.015] random, +0.001 s [-0.010, 0.014] fixed. Needless switches happen early and cost this robot almost nothing.
+
+**Together with the cost experiment of step 3:** if the robot may correct itself at every frame, the exact limit hardly matters in this setup. A robot that
+simply follows its best guess all the time was as fast as C. The limit would matter more if a wrong start could not be undone cheaply.
