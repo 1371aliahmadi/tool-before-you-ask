@@ -1,0 +1,13 @@
+numpy
+scipy
+matplotlib
+torch
+mujoco
+cadquery
+trimesh
+scikit-learn
+opencv-python-headless
+imageio
+imageio-ffmpeg
+pillow
+pytest

@@ -1,0 +1,8 @@
+# Times
+
+GPU memory is the highest total of the whole laptop GPU, sampled every 2 s. Desktop and browser alone use about 850 MiB.
+
+| step | start | end | minutes | highest GPU memory | note |
+|---|---|---|---|---|---|
+| 0 | 2026-12-30 06:32 | 2026-12-30 06:35 | 3 | 830 MiB | prior work, repo |
+| 1 | 2026-12-30 06:35 | 2026-12-30 06:43 | 9 | 3856 MiB | GRU training, 5 seeds |
