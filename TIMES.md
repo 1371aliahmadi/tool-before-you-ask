@@ -10,3 +10,4 @@ GPU memory is the highest total of the whole laptop GPU, sampled every 2 s. Desk
 | 3 | 2026-12-30 06:48 | 2026-12-30 06:54 | 6 | 677 MiB | comparison A, B, C; two bug fixes, step 2 repeated |
 | 4 | 2026-12-30 06:54 | 2026-12-30 06:57 | 3 | 742 MiB | RGB-D tool detection |
 | 5 | 2026-12-30 06:57 | 2026-12-30 07:03 | 6 | 516 MiB | ROS 2 nodes, bag, delay (no GPU use by this step) |
+| 6 | 2026-12-30 07:03 | 2026-12-30 07:08 | 5 | 744 MiB | CAD holder, steps 2 to 4 repeated with it, first video |

@@ -141,3 +141,16 @@ def test_random_goal_changes_touch_nothing(model):
         r.fetch(goal)
         assert run(r, 15) is not None and r.holding == goal
         assert r.contacts == 0 and r.limit_hits == 0 and r.failed_grips == 0 and r.max_error < 0.02
+
+
+def test_cad_holder_stands_where_the_robot_expects_it():
+    stl = scene.ROOT / "cad/holder.stl"
+    m = scene.build(stl).compile()
+    r = Robot(m)
+    mujoco.mj_forward(m, r.d)
+    g = m.geom("holder_cad")
+    mesh = g.dataid[0]
+    v = m.mesh_vert[m.mesh_vertadr[mesh]:m.mesh_vertadr[mesh] + m.mesh_vertnum[mesh]]
+    p = v @ r.d.geom_xmat[g.id].reshape(3, 3).T + r.d.geom_xpos[g.id]
+    want = np.array([[0.38, -0.28, 0.0], [0.46, 0.28, 0.08]])
+    assert np.allclose([p.min(0), p.max(0)], want, atol=5e-4)

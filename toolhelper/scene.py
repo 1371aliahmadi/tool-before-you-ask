@@ -52,8 +52,11 @@ def build(holder_stl=None):
     spec.visual.global_.offwidth, spec.visual.global_.offheight = 1280, 960
     w = spec.worldbody
     G = mujoco.mjtGeom
-    w.add_light(pos=[0.6, -0.6, 2.2], dir=[0, 0.2, -1], diffuse=[0.8, 0.8, 0.8])
-    w.add_light(pos=[0.4, 1.0, 1.8], dir=[0, -0.5, -1], diffuse=[0.35, 0.35, 0.35], castshadow=False)
+    w.add_light(pos=[0.6, -0.6, 2.2], dir=[0, 0.2, -1], diffuse=[0.5, 0.5, 0.5], specular=[0.1, 0.1, 0.1])
+    w.add_light(pos=[0.4, 1.0, 1.8], dir=[0, -0.5, -1], diffuse=[0.25, 0.25, 0.25], specular=[0, 0, 0], castshadow=False)
+    spec.visual.headlight.ambient = [0.25, 0.25, 0.25]
+    spec.add_texture(name="sky", type=mujoco.mjtTexture.mjTEXTURE_SKYBOX, builtin=mujoco.mjtBuiltin.mjBUILTIN_FLAT,
+                     rgb1=[0.93, 0.94, 0.95], rgb2=[0.93, 0.94, 0.95], width=64, height=64)
     w.add_geom(name="table", type=G.mjGEOM_BOX, size=[0.75, 0.6, 0.02], pos=[0.6, 0, -0.02], rgba=[0.82, 0.78, 0.72, 1])
     # the robot collides with this box; the CAD mesh (if given) is only drawn
     seen = holder_stl is None

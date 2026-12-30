@@ -1,0 +1,14 @@
+{
+ "size_mm": [
+  80.0,
+  560.0,
+  80.0
+ ],
+ "volume_cm3": 2176.2,
+ "smallest_gap_mm": {
+  "screwdriver": 3.5,
+  "wrench": 1.5,
+  "hex_key": 1.5,
+  "brush": 1.5
+ }
+}
