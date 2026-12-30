@@ -1,0 +1,10 @@
+# private: planning notes with application details, and Ali's own videos
+TOOL_HELPER_PROJECT.md
+phone/
+__pycache__/
+*.pyc
+.pytest_cache/
+third_party/
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
