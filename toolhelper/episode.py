@@ -22,10 +22,12 @@ class Arrival:
 
 class Policy:
     """kind A: wait until the hand has arrived.  B: go with the first best guess, correct on arrival.
-    C: every camera frame decide from belief and cost: wait, get ready or go (may change its mind)."""
+    C: every camera frame decide from belief and cost: wait, get ready or go (may change its mind).
+    Only for step 9: correct=False keeps the first "go" until the hand has arrived; margin = how much more
+    likely another part must be than the current one before C switches."""
 
-    def __init__(self, kind, limit=None, ready=True):
-        self.kind, self.limit, self.ready = kind, limit, ready
+    def __init__(self, kind, limit=None, ready=True, correct=True, margin=0.0):
+        self.kind, self.limit, self.ready, self.correct, self.margin = kind, limit, ready, correct, margin
         self.pair = None
 
     def act(self, robot, belief, moving, arrived):
@@ -40,7 +42,9 @@ class Policy:
         else:
             what, which = decide(belief, self.limit)
             if what == "go":
-                robot.fetch(which)
+                now = robot.goal
+                if now is None or (self.correct and belief[which] >= belief[now] + self.margin):
+                    robot.fetch(which)
             elif what == "ready" and self.ready and robot.goal is None and set(which) != self.pair:
                 robot.get_ready(*which)
                 self.pair = set(which)
