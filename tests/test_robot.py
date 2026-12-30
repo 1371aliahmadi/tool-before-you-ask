@@ -111,3 +111,33 @@ def test_held_tool_passes_the_others_with_room(model):
                     if j != i and bottom < scene.GRIP_Z + 0.03:
                         gap = min(gap, np.linalg.norm(p[i][:2] - p[j][:2]))
         assert gap > 0.05
+
+
+def test_changing_the_goal_at_any_time_touches_nothing(model):
+    r = Robot(model)
+    for start in range(4):
+        for goal in range(4):
+            for t in np.arange(0.1, 2.3, 0.15) if goal != start else ():
+                r.reset()
+                r.fetch(start)
+                run(r, t)
+                r.fetch(goal)
+                assert run(r, 12) is not None and r.holding == goal
+                assert r.contacts == 0 and r.limit_hits == 0 and r.failed_grips == 0, (start, goal, t)
+
+
+def test_random_goal_changes_touch_nothing(model):
+    """Many quick changes, also between "get ready" and "fetch", as robot C makes them."""
+    r, rng = Robot(model), np.random.default_rng(4)
+    for _ in range(80):
+        r.reset()
+        if rng.random() < 0.5:
+            r.get_ready(*rng.choice(4, 2, replace=False))
+            run(r, rng.uniform(0.03, 0.5))
+        for _ in range(rng.integers(1, 6)):
+            r.fetch(int(rng.integers(4)))
+            run(r, rng.uniform(0.03, 0.8), rate=float(rng.choice([1, 1, 0.5])))
+        goal = int(rng.integers(4))
+        r.fetch(goal)
+        assert run(r, 15) is not None and r.holding == goal
+        assert r.contacts == 0 and r.limit_hits == 0 and r.failed_grips == 0 and r.max_error < 0.02

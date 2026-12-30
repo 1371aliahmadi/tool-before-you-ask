@@ -37,6 +37,7 @@ class Robot:
             self._weld("world", i)
         self.q, self.v, self.a = self.q_home.copy(), np.zeros(7), np.zeros(7)
         self.clock, self.path, self.s = SlowClock(), None, 0.0
+        self.braking = False
         self.steps, self.dwell = [], 0.0            # work still to do; time left at the current grip step
         self.holding, self.goal, self.near_slot = None, None, None
         self.grips, self.starts, self.failed_grips, self.done = [], [], 0, False
@@ -51,6 +52,24 @@ class Robot:
             return
         self.goal, self.done = i, False
         self.starts.append(i)
+        self._change_to(lambda: self._fetch_steps(i))
+
+    def _change_to(self, make_steps):
+        """Start new steps now, or first stop on the old path if the new path would not be safe to take."""
+        steps = make_steps()
+        if self.path is not None and (self.near_slot is not None or self._dips(steps[0][1])):
+            self.braking, self.make_steps = True, make_steps
+        else:
+            self.braking = False
+            self._start(steps)
+
+    def _dips(self, q_goal):
+        """A path that starts while the arm is moving can swing low before it reaches its goal."""
+        path = Quintic(self.q, q_goal, self.v, self.a)
+        z = [K.forward(path.sample(t)[0])[0][2] for t in np.linspace(0, path.T, 12)]
+        return min(z) < min(z[0], z[-1]) - 0.02
+
+    def _fetch_steps(self, i):
         steps = []
         if self.dwell > 0:                          # fingers are closing: finish that first
             steps.append(self.steps[0])
@@ -69,13 +88,13 @@ class Robot:
             if low != i or holding is not None:
                 steps.append(("move", self.q_above[i], None))
             steps += [("move", self.q_slot[i], i), ("grip", i), ("move", self.q_above[i], None)]
-        steps.append(("move", self.q_give, None))
-        self._start(steps)
+        return steps + [("move", self.q_give, None)]
 
     def get_ready(self, a, b):
         """Move above the middle between two likely tools."""
         mid = np.array([*(self.xy[a] + self.xy[b]) / 2, scene.GRIP_Z + scene.LIFT])
-        self._start([("move", K.inverse(mid, q0=self.q_home), None)])
+        q_mid = K.inverse(mid, q0=self.q_home)
+        self._change_to(lambda: [("move", q_mid, None)])
 
     def _start(self, steps):
         self.steps = steps
@@ -133,7 +152,7 @@ class Robot:
     # ---- one control step (1 ms) -----------------------------------------------------------------
     def step(self, rate=1.0):
         dt = self.m.opt.timestep
-        ds, change = self.clock.tick(rate, dt)
+        ds, change = self.clock.tick(0.0 if self.braking else rate, dt)
         if self.dwell > 0:
             self.v, self.a = np.zeros(7), np.zeros(7)
             self.dwell -= dt
@@ -145,7 +164,13 @@ class Robot:
             q, dq, ddq = self.path.sample(self.s)
             r = self.clock.rate
             self.q, self.v, self.a = q, dq * r, ddq * r**2 + dq * change
-            if self.s >= self.path.T:
+            if self.braking and (r == 0 or self.s >= self.path.T):      # stands still now
+                if self.s >= self.path.T and self.steps[0][2] is None:
+                    self.near_slot = None
+                self.braking, self.clock.rate = False, 1.0
+                self.v, self.a, self.path = np.zeros(7), np.zeros(7), None
+                self._start(self.make_steps())
+            elif self.s >= self.path.T:
                 self._finish_step()
         else:
             self.v, self.a = np.zeros(7), np.zeros(7)
