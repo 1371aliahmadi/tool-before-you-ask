@@ -2,7 +2,7 @@ numpy
 scipy
 matplotlib
 torch
-mujoco
+mujoco==4.2.0
 cadquery
 trimesh
 scikit-learn
