@@ -81,11 +81,24 @@ def build(holder_stl=None):
                       contype=0, conaffinity=0, **skin)
     hand.add_geom(type=G.mjGEOM_CAPSULE, size=[0.03, 0, 0], fromto=[0.06, 0, 0, 0.35, 0, 0.05], contype=0,
                   conaffinity=0, rgba=[0.3, 0.4, 0.55, 1])
-    cam = w.add_camera(name="view", pos=[1.55, -1.15, 0.95], fovy=42)
-    f = np.array([0.55, 0, 0.12]) - np.array([1.55, -1.15, 0.95])
-    f /= np.linalg.norm(f)
+    _add_camera(w, "view", np.array([1.55, -1.15, 0.95]), np.array([0.55, 0, 0.12]), 42)
+    _add_camera(w, "tools", np.array([0.85, 0, 0.70]), np.array([0.42, 0, 0.12]), 48)      # RGB-D camera
+    return spec
+
+
+def _add_camera(w, name, pos, target, fovy):
+    f = (target - pos) / np.linalg.norm(target - pos)
     r = np.cross(f, [0, 0, 1]); r /= np.linalg.norm(r)
     q = np.zeros(4)
     mujoco.mju_mat2Quat(q, np.stack([r, np.cross(r, f), -f], 1).reshape(-1))
-    cam.quat = q
-    return spec
+    w.add_camera(name=name, pos=pos, fovy=fovy, quat=q)
+
+
+def place_tools(model, data, xy):
+    """Put the tools at xy (4, 2) and move the holder with them. Tools may stand in any slot order."""
+    for t, p in zip(TOOLS, xy):
+        adr = model.joint(f"free_{t}").qposadr[0]
+        data.qpos[adr:adr + 7] = [*p, GRIP_Z, 1, 0, 0, 0]
+    for name in ("holder", "holder_cad"):
+        if mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, name) >= 0:
+            model.geom(name).pos[:2] = np.mean(xy, 0)       # holder is symmetric around its middle

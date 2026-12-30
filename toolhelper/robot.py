@@ -11,10 +11,11 @@ GRIP_TOL = np.array([0.010, 0.025, 0.015])          # how far off the grip point
 
 
 class Robot:
-    def __init__(self, model, tool_xy=None):
-        """tool_xy: where the robot BELIEVES the tools stand (true slots if None)."""
+    def __init__(self, model, tool_xy=None, true_xy=None):
+        """tool_xy: where the robot BELIEVES the tools stand; true_xy: where they really stand (default: the slots)."""
         self.m, self.d = model, mujoco.MjData(model)
-        xy = scene.SLOTS if tool_xy is None else np.asarray(tool_xy)
+        self.true_xy = scene.SLOTS if true_xy is None else np.asarray(true_xy)
+        xy = self.true_xy if tool_xy is None else np.asarray(tool_xy)
         self.xy = xy
         z = scene.GRIP_Z
         self.q_home = K.inverse(scene.HOME)
@@ -30,6 +31,7 @@ class Robot:
         d = self.d
         mujoco.mj_resetData(self.m, d)
         d.qpos[:7], d.qpos[7:9] = self.q_home, 0.04
+        scene.place_tools(self.m, d, self.true_xy)
         for (parent, i), e in self.eq.items():
             d.eq_active[e] = parent == "world"
         mujoco.mj_forward(self.m, d)

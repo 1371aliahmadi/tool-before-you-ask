@@ -127,7 +127,7 @@ def _init(holder):
 
 def _job(job):
     reach, track, prior, args, tag, tool_xy = job
-    robot = Robot(_W["scene"], tool_xy)
+    robot = Robot(_W["scene"], *(tool_xy or ()))
     return {**tag, **run(robot, reach, track, prior, _W["model"], Policy(**args))}
 
 
@@ -135,7 +135,7 @@ from .robot import Robot  # noqa: E402
 
 
 def run_all(jobs, holder=None, workers=16):
-    """jobs: list of (reach, track, prior, policy arguments, tags, tool positions or None)."""
+    """jobs: list of (reach, track, prior, policy arguments, tags, (believed, true tool positions) or None)."""
     import multiprocessing as mp
     with mp.get_context("spawn").Pool(workers, _init, (holder,)) as pool:
         return pool.map(_job, jobs, chunksize=4)
