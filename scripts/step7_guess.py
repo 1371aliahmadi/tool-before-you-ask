@@ -179,7 +179,7 @@ def test():
     for name, k in (("straight line", "line"), ("GRU", main_gru)):
         low = [min(per_person(rows, k, s).items(), key=lambda v: v[1]) for s in STAGES]
         summary[name]["worst person"] = low
-        md.append(f"| worst person, {name} | " + " | ".join(f"{v:.1%} (person {p})" for p, v in low) + " | |")
+        md.append(f"| worst person, {name} | " + " | ".join(f"{v:.1%} (person {p})" if v < 1 else "100% (everyone)" for p, v in low) + " | |")
     for name, k in (("straight line", "line"), ("GRU", main_gru)):
         md.append(f"| {name}, with the movements on the authors' list | " + " | ".join(pc(mean_ci(acc(k, s, listed=True))) for s in STAGES) + " | |")
     md += ["", "Mean of 5 training seeds. With real movements, they replace "

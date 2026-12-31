@@ -5,7 +5,8 @@ The robot watches the hand, guesses the part while the hand is still moving, and
 
 **Question:** how much time does early guessing save, and when is it better to wait?
 
-**Simulation only:** simulated hand, simulated robot (MuJoCo), simulated camera. This is a re-implementation of known ideas
+**Real hand movements from a public data set, simulated robot** (MuJoCo) and simulated camera. The main comparison (step 3) uses simulated hands;
+step 7 repeats it with recorded movements of 15 people the models never saw. This is a re-implementation of known ideas
 on a small own setup, not a new method (see [Prior work](#prior-work)). Built with AI assistance (Claude Code).
 
 ![one frame of the video](figures/video_frame.png)
@@ -22,7 +23,10 @@ Video (60 s, half speed): [video/tool_helper.mp4](video/tool_helper.mp4)
 - **Why is C good?** About half of its gain over the first guess comes from correcting itself while the hand still moves. The exact cost limit hardly
   matters here: a robot that follows its best guess at every frame was as fast as C ([further experiments](NEXT_EXPERIMENTS.md)).
 
-## Results
+- **With real hand movements** (15 test people, no work order) the order stays the same: C 2.55 s, first guess 2.73 s, waiting 2.93 s. But these
+  movements are fast and almost straight, so after half of the movement a straight line guesses as well as the neural network (99%).
+
+## Results with simulated hands
 100 runs per robot and work order, same arm, same planner, same reaches. Mean with 95% bootstrap interval.
 
 | work order | robot | time until the tool is there [s] | wrong tools fetched | smallest gap to the hand [m] |
@@ -53,6 +57,33 @@ handover place, where every robot goes.
 The GRU beats the straight line at every stage, but at 25% only by 3 to 4 points. With a fixed work order, hand motion adds
 nothing at 25%. All tables with intervals: [step 1](results/step1_table.md), [step 3](results/step3_table.md), [step 4](results/step4_table.md).
 
+## Results with real hand movements
+575 right-hand movements of 15 test people. Models trained on simulated reaches; expectations and success rules were
+[committed before the test](results/step7_plan.md). Means over people, 95% intervals over people, not over movements.
+
+| right target guessed | 25% of the movement | 50% | 75% | calibration error |
+|---|---|---|---|---|
+| straight line | 63.0% [56.2, 69.6] | 99.1% [98.4, 99.7] | 100% | 0.017 |
+| GRU | 72.2% [65.0, 78.7] | 98.6% [97.5, 99.5] | 99.6% [98.8, 100] | 0.179 |
+| worst person, straight line / GRU | 36.8% / 47.4% | 97.1% / 94.1% | 100% / 94.1% | |
+
+| robot (simulated) | time until the tool is there [s] | wrong tools fetched | smallest gap to the hand [m] |
+|---|---|---|---|
+| A waits | 2.93 [2.89, 2.97] | 0 | 0.207 |
+| B first guess | 2.73 [2.68, 2.78] | 11 of 575 | 0.207 |
+| C belief and cost | 2.55 [2.54, 2.56] | 0 | 0.207 |
+
+- **The GRU is only better early:** +9.2 points [4.9, 13.7] at 25%, no difference at 50%. Its probabilities are poor on real hands: it is too unsure.
+- **Training with real movements of 2, 5 or 10 people hardly helps:** +0.5 points [0.0, 1.0] at 50%, calibration error 0.17 to 0.13, robots not faster.
+- C against B on the same movements: 0.18 s faster [0.14, 0.23]; C against waiting: 0.38 s [0.35, 0.42]. No contact in 2,875 runs.
+- **Dropped:** 25 of 600 test movements: 24 are on the authors' own list of movements to disregard, 1 does not begin at the start place. With the listed ones left in, results change by less than half a point.
+
+![guessing on real hands](figures/step7_real.png)
+![robots with real hands](figures/step7_robots.png)
+
+All tables: [guessing](results/step7_table.md), [robots](results/step7_replay_table.md), [what we expected and what came out](results/step7_notes.md).
+
+## Results: camera and ROS 2
 **Finding the tools with an RGB-D camera:** all tools found in 200 layouts at three noise levels, mean error 0.9 to 2.3 mm. Step 3 did not get
 slower (differences below 0.01 s, 100 of 100 runs completed). This is an easy scene: known shapes, one colour per tool, upright tools.
 
@@ -66,6 +97,7 @@ RGB-D image -> points -> plane -> clusters -> shape fit -> tool positions ---^  
 | Part | File | What it does |
 |---|---|---|
 | Reaches | `toolhelper/reaches.py` | smooth (minimum jerk) paths, bends, speeds, 4 mm noise, 15% change their mind |
+| Real hands | `toolhelper/real.py` | reads the public data set, lines up the frames, takes only past samples |
 | Guess | `toolhelper/guess.py` | straight-line baseline and a GRU with 64 units, with temperature scaling |
 | Belief, decision | `toolhelper/belief.py` | posterior = work order x motion; go if p > lost / (saved + lost) |
 | Kinematics | `toolhelper/kinematics.py` | forward kinematics, Jacobian, damped least squares, written by hand, tested against MuJoCo |
@@ -81,8 +113,14 @@ So robot C goes when p > 0.39. In the cost experiment, a run with a wrong start 
 multiplied by 0.25 to 4, and C uses the matching limit.
 
 ## Limits
-- No real person, camera or robot. The guess model is trained and tested on the same kind of simulated reach, so its accuracy
-  will probably drop on real hands.
+- No real robot and no real camera. Steps 1 to 6 and 9 use simulated hands only.
+- **Real movements, but a laboratory task:** the hand already carries a small object to a target, it does not reach for a part. People were told to be
+  fast and precise, saw the target 1 to 2 s before the start sound, and never change their mind. Real work will be harder to guess.
+- The movements come from **motion capture, not a camera**. We added 4 mm noise and take 30 positions per second. The point is the carried object, not the fingers.
+- The authors already filled short gaps (up to 5 samples, 20 ms) in the capture software, partly with later samples. This cannot be undone. The exported files
+  had no missing samples, so our own filling (last seen position only) was never needed.
+- The paths are turned and moved into our scene, not scaled. Hand positions after the recording ends stay at the target.
+- The simulated training reaches have movement times chosen after looking at training people.
 - Tools are **fixed to the gripper on contact** (a weld, if the fingers are within 10 x 25 x 15 mm of the grip point). Grasp friction is not simulated, and
   tools do not collide with the holder or each other. A test checks that held tools pass the others with more than 5 cm between their axes.
 - The safety distance is a simplified rule and **not a certified safety function**. The hand is one ball; the forearm is ignored.
@@ -92,8 +130,8 @@ multiplied by 0.25 to 4, and C uses the matching limit.
 - The holder is 560 mm long, more than most 3D printers can make in one piece. It was not printed.
 
 ## Status
-Done: steps 0 to 6, 8 (this README and LEARN.md) and 9 ([further experiments](NEXT_EXPERIMENTS.md)).
-**Not done: step 7, real hand paths from own phone videos.** Until then the left side of the video shows the simulated hand.
+Done: steps 0 to 9. Step 7 was planned with own phone videos and changed to a public data set on 2026-12-31, before any phone video was made.
+In the video, five shots replay real movements and one (the change of mind) shows a simulated hand; every shot is labelled.
 Run times: [TIMES.md](TIMES.md). What was changed after a first look at results: [step 1](results/step1_notes.md), [step 3](results/step3_notes.md).
 
 ## Run it
@@ -105,6 +143,9 @@ git -C third_party/mujoco_menagerie sparse-checkout set franka_emika_panda      
 python -m pytest
 python scripts/step1_guess.py && python scripts/step2_costs.py && python scripts/step3_compare.py && python scripts/step4_watch.py
 python scripts/step9_weaknesses.py && python scripts/step9_experiments.py
+# step 7: download the data (1.9 GB, link below) and unpack it so that data/ruhr/Output/measurement exists
+python scripts/step7_guess.py develop && python scripts/step7_replay.py develop
+python scripts/step7_guess.py test && python scripts/step7_replay.py test
 python cad/holder.py && python scripts/make_video.py
 ```
 Seeds are fixed. ROS 2: see [ros2_ws/README.md](ros2_ws/README.md).
@@ -118,6 +159,12 @@ Details and differences: [PRIOR_WORK.md](PRIOR_WORK.md).
 - Wagner et al. 2024, [robotic scrub nurse](https://doi.org/10.1038/s43856-024-00581-0): predicting the next instrument
 - [MayB](https://github.com/iamnih4l/MayB): very close project; no code of it was read or copied
 - Related: [arXiv 2503.05301](https://arxiv.org/abs/2503.05301), watching a human hand to learn how a mechanism moves
+
+## Data
+**Ruhr Hand Motion Catalog**, T. Sziburis, S. Blex, T. Glasmachers, I. Iossifidis, 2025: [paper](https://doi.org/10.1038/s41597-025-05576-7), [data](https://doi.org/10.17605/OSF.IO/J3QC8),
+licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Changes we made:** only the right hand, optical system, targets 4 to 7; middle of the two markers; 30 of 250 samples per
+second; 4 mm noise added; turned and moved into our scene. The data itself is not in this repository. The authors have no part in this project and do not endorse it.
+The numbers of the test people are in [step7_split.json](results/step7_split.json).
 
 ## Used software
 [MuJoCo](https://github.com/google-deepmind/mujoco) (Apache-2.0), Franka model from [mujoco_menagerie](https://github.com/google-deepmind/mujoco_menagerie/tree/main/franka_emika_panda) (Apache-2.0, not included here),

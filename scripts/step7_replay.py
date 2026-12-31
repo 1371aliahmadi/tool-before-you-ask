@@ -43,15 +43,18 @@ def _job(job):
     return {**tag, "person": move.person, "rec": move.rec, **out}
 
 
+def movements(people):
+    """Movements and their noisy tracks; after the recording the hand rests at the target. Also used by the video."""
+    moves, rng = [m for m in real.load(people)[0] if not m.listed], np.random.default_rng(75)
+    return moves, [real.track(m, rng, int(E.MAX_TIME * R.RATE) + 2) for m in moves]
+
+
 def main(which):
     import multiprocessing as mp
     people = SPLIT["test"] if which == "test" else SPLIT["train"][10:]
-    moves = [m for m in real.load(people)[0] if not m.listed]
-    rng = np.random.default_rng(75)
-    n = int(E.MAX_TIME * R.RATE) + 2
+    moves, tracks = movements(people)
     jobs = []
-    for m in moves:
-        t = real.track(m, rng, n)               # after the recording the hand rests at the target
+    for m, t in zip(moves, tracks):
         jobs += [(m, t, dict(kind="A"), dict(robot="A", people=0))]
         for p in (0, 10):
             jobs += [(m, t, dict(kind="B"), dict(robot="B", people=p)), (m, t, dict(kind="C", limit=limit()), dict(robot="C", people=p))]

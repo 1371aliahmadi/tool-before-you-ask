@@ -1,0 +1,46 @@
+group,person,rec,target,why
+test,1,43,5,on the authors' list
+test,1,52,5,on the authors' list
+test,8,49,7,on the authors' list
+test,9,3,7,on the authors' list
+test,9,47,6,on the authors' list
+test,9,59,5,on the authors' list
+test,10,6,6,on the authors' list
+test,10,18,7,on the authors' list
+test,10,27,6,on the authors' list
+test,16,79,6,on the authors' list
+test,20,89,5,on the authors' list
+test,22,63,7,on the authors' list
+test,22,77,4,main movement does not begin at the start
+test,23,23,5,on the authors' list
+test,29,10,4,on the authors' list
+test,29,37,7,on the authors' list
+test,29,67,6,on the authors' list
+test,29,69,4,on the authors' list
+test,29,70,7,on the authors' list
+test,29,76,6,on the authors' list
+test,30,21,6,on the authors' list
+test,30,37,4,on the authors' list
+test,30,81,5,on the authors' list
+test,30,87,6,on the authors' list
+test,30,89,7,on the authors' list
+train,14,70,7,on the authors' list
+train,14,85,4,on the authors' list
+train,28,62,6,on the authors' list
+train,17,17,5,on the authors' list
+train,17,64,6,main movement does not begin at the start
+train,27,54,6,on the authors' list
+train,18,8,4,main movement does not begin at the start
+train,18,13,4,on the authors' list
+train,18,80,7,on the authors' list
+train,18,84,7,on the authors' list
+train,3,63,5,on the authors' list
+train,2,86,7,on the authors' list
+train,21,14,6,on the authors' list
+train,13,32,7,on the authors' list
+train,13,69,5,main movement does not begin at the start
+train,5,19,5,on the authors' list
+train,5,59,7,on the authors' list
+train,11,0,4,on the authors' list
+train,11,60,7,on the authors' list
+train,11,87,7,on the authors' list

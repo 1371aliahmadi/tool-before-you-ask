@@ -85,3 +85,18 @@ One thread runs all callbacks, so no lock is needed.
 **Interview:**
 1. Why is this not a certified safety function? Name two missing things.
 2. Why does `allowed_rate` in C++ use `!(room > 0)` and not `room <= 0`?
+
+## Extra: real hand movements (step 7)
+Learn this after piece 2. The 8 pieces and 16 questions above stay as they are; this adds 2 questions.
+**Read:** `toolhelper/real.py:41` (`hold`), `toolhelper/real.py:76` (`segment`), `toolhelper/real.py:108` (`xyz`), `results/step7_plan.md`, `results/step7_notes.md`
+**Idea:** the models learned from simulated reaches. Now they guess the target of 15 real people they never saw. Everything they get must come from the past.
+**By hand, no future:** the data has 250 samples per second, we take 30. At t = 1/30 s = 0.0333 s: 0.0333 · 250 = 8.33, so we take sample 8 (0.032 s), never sample 9 (0.036 s).
+**By hand, why 25% is hard and 50% is easy:** a smooth movement has covered 10% of its way after 25% of the time, and 50% after half of it. On 25 cm that is 2.6 cm and 12.5 cm.
+Two neighbouring targets are 22.5° apart, so their paths are 2 · 2.6 · sin(11.25°) = 1.0 cm apart at first, and 4.9 cm later. The noise is 0.4 cm.
+**By hand, intervals over people:** 15 people with 38 movements each are not 575 independent examples, because one person moves in one style. So we take one mean per person and
+draw 15 people again and again. Fewer independent examples give a wider, more honest interval.
+**Change one thing:** replace `R.P_CHANGE` by 0 in `sample_reach` of `real.py`, then train and look at the 6 validation people only (`step7_guess.py develop`, about 15 minutes; save the old result files first). Does the GRU get less unsure?
+Do not use the test people for this: they were for one look.
+**Interview:**
+1. Why were the people split, and not the movements? And why write down the expectations before the test?
+2. The neural network was not better than a straight line after half of the movement. What does this say about the task, and what would you test next?
