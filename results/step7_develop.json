@@ -1,0 +1,93 @@
+{
+ "line_sigma": 0.0358030867271064,
+ "validation_people": [
+  3,
+  2,
+  21,
+  13,
+  5,
+  11
+ ],
+ "right": {
+  "line": [
+   0.6215912268543847,
+   0.9957264957264957,
+   1.0
+  ],
+  "0 people, share 0": [
+   0.6729,
+   0.9879,
+   1.0
+  ],
+  "2 people, share 0.1": [
+   0.6773,
+   0.9887,
+   1.0
+  ],
+  "2 people, share 0.3": [
+   0.6847,
+   0.9896,
+   1.0
+  ],
+  "2 people, share 0.5": [
+   0.6681,
+   0.9896,
+   1.0
+  ],
+  "5 people, share 0.1": [
+   0.6928,
+   0.9887,
+   1.0
+  ],
+  "5 people, share 0.3": [
+   0.6875,
+   0.9896,
+   1.0
+  ],
+  "5 people, share 0.5": [
+   0.6805,
+   0.9913,
+   1.0
+  ],
+  "10 people, share 0.1": [
+   0.6799,
+   0.9887,
+   1.0
+  ],
+  "10 people, share 0.3": [
+   0.6797,
+   0.9905,
+   1.0
+  ],
+  "10 people, share 0.5": [
+   0.6806,
+   0.9913,
+   1.0
+  ]
+ },
+ "ece": {
+  "0 people, share 0": 0.1678,
+  "2 people, share 0.1": 0.1613,
+  "2 people, share 0.3": 0.144,
+  "2 people, share 0.5": 0.1255,
+  "5 people, share 0.1": 0.1647,
+  "5 people, share 0.3": 0.1432,
+  "5 people, share 0.5": 0.126,
+  "10 people, share 0.1": 0.1619,
+  "10 people, share 0.3": 0.1403,
+  "10 people, share 0.5": 0.1253
+ },
+ "log_loss": {
+  "0 people, share 0": 0.4236,
+  "2 people, share 0.1": 0.4146,
+  "2 people, share 0.3": 0.3891,
+  "2 people, share 0.5": 0.375,
+  "5 people, share 0.1": 0.4113,
+  "5 people, share 0.3": 0.3856,
+  "5 people, share 0.5": 0.3663,
+  "10 people, share 0.1": 0.413,
+  "10 people, share 0.3": 0.386,
+  "10 people, share 0.5": 0.3665
+ },
+ "share": 0.5
+}
