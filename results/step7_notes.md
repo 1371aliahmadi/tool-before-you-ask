@@ -22,5 +22,9 @@ The [plan](step7_plan.md) was pushed first (commit 8927dc0). Tables: [guessing](
 - **Compare with step 3 only with care.** Reaches here are 25 cm and fast, there about 40 cm and slower.
 - The robots use the GRU. The straight line would probably do as well here; we did not run it.
 
+- **Where do B's 11 wrong tools come from?** Found on 2026-12-31 while checking the video. All 11 began 1.0 to 3.8 s before the reach: the
+  resting hand moved more than 2 cm and B took this for the start. In all, B started more than 0.1 s too early in 14 of 575 movements.
+  Without these 14, B needs 2.70 s (C 2.55 s) and fetches no wrong tool. Robot C never started early.
+
 ## Changes after the first test run
 Only the text of one table cell ("100% (everyone)" instead of one person's name) and moving some lines into a function for the video. Both raw files stayed identical, checked by checksum.

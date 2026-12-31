@@ -1,5 +1,7 @@
 # Learn this project in 8 pieces
 
+**The three robots:** A waits until the hand has arrived. B goes with its very first guess. C decides 30 times per second from how likely each part is and what a wrong start costs, and may correct itself.
+
 One piece per session: read the lines, explain them in your own words, change one thing, guess what will happen, run it.
 Map: hand -> **1 straight line** -> **2 GRU** -> **3 Bayes** -> **4 decision** -> **5 where is the gripper** -> **6 which joint angles** -> **7 motion and torque** -> **8 safety, C++**
 
