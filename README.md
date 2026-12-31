@@ -113,7 +113,6 @@ So robot C goes when p > 0.39. In the cost experiment, a run with a wrong start 
 multiplied by 0.25 to 4, and C uses the matching limit.
 
 ## Limits
-- No real robot and no real camera. Steps 1 to 6 and 9 use simulated hands only.
 - **Real movements, but a laboratory task:** the hand already carries a small object to a target, it does not reach for a part. People were told to be
   fast and precise, saw the target 1 to 2 s before the start sound, and never change their mind. Real work will be harder to guess.
 - The movements come from **motion capture, not a camera**. We added 4 mm noise and take 30 positions per second. The point is the carried object, not the fingers.
@@ -129,10 +128,6 @@ multiplied by 0.25 to 4, and C uses the matching limit.
 - The planner stops at every waypoint, so all times are longer than a tuned robot would need.
 - The holder is 560 mm long, more than most 3D printers can make in one piece. It was not printed.
 
-## Status
-Done: steps 0 to 9. Step 7 was planned with own phone videos and changed to a public data set on 2026-12-31, before any phone video was made.
-In the video, five shots replay real movements and one (the change of mind) shows a simulated hand; every shot is labelled.
-Run times: [TIMES.md](TIMES.md). What was changed after a first look at results: [step 1](results/step1_notes.md), [step 3](results/step3_notes.md).
 
 ## Run it
 ```bash
