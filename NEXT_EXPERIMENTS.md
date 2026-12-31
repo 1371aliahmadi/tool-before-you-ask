@@ -1,5 +1,7 @@
 # Further experiments (step 9)
 
+**The three robots:** A waits until the hand has arrived. B goes with its very first guess. C decides 30 times per second from how likely each part is and what a wrong start costs, and may correct itself.
+
 ## a) The three biggest weaknesses of robot C in our own results
 Numbers from `results/step9_weaknesses.txt` (script `scripts/step9_weaknesses.py`) and `results/step3_raw.csv`.
 1. **The fetch itself takes longer than the reach.** An undisturbed fetch takes 2.35 s, so even with early starts the person still waits

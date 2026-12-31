@@ -1,133 +1,73 @@
 # The right tool before you ask
 
-A person reaches for one of four parts. Each part needs its own tool, and the tools stand on the robot's side.
-The robot watches the hand, guesses the part while the hand is still moving, and decides: wait, get ready, or go.
+A robot arm watches a person's hand, guesses which part it is reaching for, and starts to bring the matching tool **before the hand arrives**.
 
-**Question:** how much time does early guessing save, and when is it better to wait?
+![Robots A, B and C on the same hand movement](figures/three_robots.gif)
 
-**Real hand movements from a public data set, simulated robot** (MuJoCo) and simulated camera. The main comparison (step 3) uses simulated hands;
-step 7 repeats it with recorded movements of 15 people the models never saw. This is a re-implementation of known ideas
-on a small own setup, not a new method (see [Prior work](#prior-work)). Built with AI assistance (Claude Code).
+*The same recorded hand movement, three robots, real speed. Robot B shows its worst case here: the resting hand moved a little, and B started 3 seconds too early with the wrong tool.*
 
-![one frame of the video](figures/video_frame.png)
+The hand movements are real (15 people from a public data set). The robot is simulated in MuJoCo.
+The method is not new; I rebuilt [known ideas](#prior-work) on a small setup of my own, with AI assistance (Claude Code).
 
-Video (60 s, half speed): [video/tool_helper.mp4](video/tool_helper.mp4)
+## The idea
+Four parts lie on a table. Each part needs its own tool, and the tools stand next to the robot.
+Starting early saves time if the guess is right and costs time if it is wrong.
+**So when should the robot wait, and when should it go?**
 
-## Answer in short
-- **With a random work order**, robot C (belief and cost) has the tool ready after 2.89 s. Waiting takes 3.52 s and going with the
-  first guess takes 3.70 s, so an unchecked first guess is no better than waiting.
-- **With a fixed work order**, the first guess is already good. Robot C (2.71 s) is not better than the first guess (2.73 s);
-  both beat waiting (3.50 s).
-- **When is waiting better?** With a random order, waiting beats the first guess as soon as a wrong start costs more than about
-  0.6 times the measured value. Robot C stayed faster than waiting up to 4 times the measured cost, the highest value tested.
-- **Why is C good?** About half of its gain over the first guess comes from correcting itself while the hand still moves. The exact cost limit hardly
-  matters here: a robot that follows its best guess at every frame was as fast as C ([further experiments](NEXT_EXPERIMENTS.md)).
+## The three robots
+They have the same arm, the same motion and see the same hand. Only the decision is different.
 
-- **With real hand movements** (15 test people, no work order) the order stays the same: C 2.55 s, first guess 2.73 s, waiting 2.93 s. But these
-  movements are fast and almost straight, so after half of the movement a straight line guesses as well as the neural network (99%).
-
-## Results with simulated hands
-100 runs per robot and work order, same arm, same planner, same reaches. Mean with 95% bootstrap interval.
-
-| work order | robot | time until the tool is there [s] | wrong tools fetched | smallest gap to the hand [m] |
-|---|---|---|---|---|
-| fixed | A waits until the hand has arrived | 3.50 [3.46, 3.55] | 0 | 0.195 |
-| fixed | B goes with its first guess | 2.73 [2.64, 2.83] | 1 | 0.195 |
-| fixed | C belief and cost | 2.71 [2.65, 2.77] | 0 | 0.195 |
-| random | A | 3.52 [3.48, 3.56] | 0 | 0.199 |
-| random | B | 3.70 [3.52, 3.86] | 13 | 0.199 |
-| random | C | 2.89 [2.86, 2.93] | 0 | 0.199 |
-
-Time counts from the moment the hand starts to move. C against B on the same reaches: 0.02 s faster [-0.04, 0.09] with a fixed
-order, 0.80 s faster [0.64, 0.96] with a random one. The gap to the hand is the same for all three, because it is smallest at the
-handover place, where every robot goes.
-
-![three robots](figures/step3_robots.png)
-![cost of a wrong start](figures/step3_cost.png)
-
-**Guessing** (2,000 test reaches, share of right guesses after 25 / 50 / 75% of the reach):
-
-| | 25% | 50% | 75% | calibration error |
-|---|---|---|---|---|
-| straight line, random order | 52.1% | 71.6% | 96.0% | 0.033 |
-| GRU, random order | 55.5% | 81.1% | 99.2% | 0.035 |
-| work order only, fixed order | 84.5% | 84.5% | 84.5% | 0.033 |
-| GRU + work order, fixed order | 82.7% | 86.9% | 99.1% | 0.012 |
-
-The GRU beats the straight line at every stage, but at 25% only by 3 to 4 points. With a fixed work order, hand motion adds
-nothing at 25%. All tables with intervals: [step 1](results/step1_table.md), [step 3](results/step3_table.md), [step 4](results/step4_table.md).
-
-## Results with real hand movements
-575 right-hand movements of 15 test people. Models trained on simulated reaches; expectations and success rules were
-[committed before the test](results/step7_plan.md). Means over people, 95% intervals over people, not over movements.
-
-| right target guessed | 25% of the movement | 50% | 75% | calibration error |
-|---|---|---|---|---|
-| straight line | 63.0% [56.2, 69.6] | 99.1% [98.4, 99.7] | 100% | 0.017 |
-| GRU | 72.2% [65.0, 78.7] | 98.6% [97.5, 99.5] | 99.6% [98.8, 100] | 0.179 |
-| worst person, straight line / GRU | 36.8% / 47.4% | 97.1% / 94.1% | 100% / 94.1% | |
-
-| robot (simulated) | time until the tool is there [s] | wrong tools fetched | smallest gap to the hand [m] |
-|---|---|---|---|
-| A waits | 2.93 [2.89, 2.97] | 0 | 0.207 |
-| B first guess | 2.73 [2.68, 2.78] | 11 of 575 | 0.207 |
-| C belief and cost | 2.55 [2.54, 2.56] | 0 | 0.207 |
-
-- **The GRU is only better early:** +9.2 points [4.9, 13.7] at 25%, no difference at 50%. Its probabilities are poor on real hands: it is too unsure.
-- **Training with real movements of 2, 5 or 10 people hardly helps:** +0.5 points [0.0, 1.0] at 50%, calibration error 0.17 to 0.13, robots not faster.
-- C against B on the same movements: 0.18 s faster [0.14, 0.23]; C against waiting: 0.38 s [0.35, 0.42]. No contact in 2,875 runs.
-- **Dropped:** 25 of 600 test movements: 24 are on the authors' own list of movements to disregard, 1 does not begin at the start place. With the listed ones left in, results change by less than half a point.
-
-![guessing on real hands](figures/step7_real.png)
-![robots with real hands](figures/step7_robots.png)
-
-All tables: [guessing](results/step7_table.md), [robots](results/step7_replay_table.md), [what we expected and what came out](results/step7_notes.md).
-
-## Results: camera and ROS 2
-**Finding the tools with an RGB-D camera:** all tools found in 200 layouts at three noise levels, mean error 0.9 to 2.3 mm. Step 3 did not get
-slower (differences below 0.01 s, 100 of 100 runs completed). This is an easy scene: known shapes, one colour per tool, upright tools.
-
-**ROS 2:** hand message to robot command 9.0 ms (median), 13.3 ms (95%), 155 ms (worst of 1,216), measured on one laptop from recorded bags.
-
-## Method
-```
-hand positions 30 Hz -> GRU -> Bayes' rule with the work order -> wait / get ready / go -> motion plan -> torque control -> arm
-RGB-D image -> points -> plane -> clusters -> shape fit -> tool positions ---^                  ^-- slow down or stop near the hand
-```
-| Part | File | What it does |
+| Robot | What it does | Weak point |
 |---|---|---|
-| Reaches | `toolhelper/reaches.py` | smooth (minimum jerk) paths, bends, speeds, 4 mm noise, 15% change their mind |
-| Real hands | `toolhelper/real.py` | reads the public data set, lines up the frames, takes only past samples |
-| Guess | `toolhelper/guess.py` | straight-line baseline and a GRU with 64 units, with temperature scaling |
-| Belief, decision | `toolhelper/belief.py` | posterior = work order x motion; go if p > lost / (saved + lost) |
-| Kinematics | `toolhelper/kinematics.py` | forward kinematics, Jacobian, damped least squares, written by hand, tested against MuJoCo |
-| Motion | `toolhelper/motion.py` | fifth-order polynomials with speed and acceleration limits; a clock that can slow down |
-| Control | `toolhelper/control.py` | computed torque with the joint torque limits (mass matrix from MuJoCo) |
-| Safety rule | `toolhelper/safety.py` | hand speed x (reaction + stopping time) + robot speed x reaction time + braking distance |
-| Camera | `toolhelper/perception.py` | back-projection, plane, DBSCAN, ICP; partly reused from [surgical-tray-3d-perception](https://github.com/1371aliahmadi/surgical-tray-3d-perception) |
-| ROS 2 | `ros2_ws/` | hand_tracker, intent, planner (Python), safety_monitor (C++) |
-| Holder | `cad/holder.py` | CadQuery, exported as STEP and STL |
+| **A: waits** | Starts only when the hand has arrived at a part | Never wrong, but slow |
+| **B: first guess** | Goes for its very first guess and keeps it until the hand has arrived | Often starts with the wrong tool |
+| **C: decides** | Calculates 30 times per second how likely each part is. Unsure: it waits or moves between the two most likely tools. Sure enough: it goes. If the best guess changes, it changes direction. | More complex |
 
-**The costs were measured, on reaches not used for testing:** a right start after half of the reach saves 0.56 s, a wrong one loses 0.36 s.
-So robot C goes when p > 0.39. In the cost experiment, a run with a wrong start that ends later than waiting would have gets that loss
-multiplied by 0.25 to 4, and C uses the matching limit.
+"Sure enough" means more than 39%. This limit comes from a measurement: a right early start saves 0.56 s, a wrong one costs 0.36 s,
+so going early pays off above 0.36 / (0.56 + 0.36) = 0.39.
+
+## Results
+Average time from the start of the hand movement until the tool is there:
+
+| Hand movements | A: waits | B: first guess | C: decides |
+|---|---|---|---|
+| **Real** (575 movements, 15 people) | 2.93 s | 2.73 s | **2.55 s** |
+| Simulated, tools needed in random order | 3.52 s | 3.70 s | **2.89 s** |
+| Simulated, tools needed in a usual order | 3.50 s | 2.73 s | 2.71 s |
+
+Wrong tools picked up: A and C none. B 11 of 575 (real), 13 of 100 (random order) and 1 of 100 (usual order).
+
+![Time of the three robots for each of the 15 people](figures/step7_robots.png)
+
+**What I learned from it**
+- On real hands, robot C was the fastest for all 15 people, on average 0.4 s faster than waiting.
+- If the work order is predictable, the simple first guess is as good as C.
+- C is better mainly because it keeps watching and corrects itself. The exact limit of 39% hardly matters.
+- All 11 wrong tools of B on real hands came from small movements of the resting hand, not from the reach itself.
+- The neural network helps only early: after 25% of a real movement it is right in 72% of cases, a simple straight line in 63%. After half, both reach about 99%.
+
+More numbers: [guessing](results/step7_table.md), [robots, real hands](results/step7_replay_table.md), [robots, simulated hands](results/step3_table.md), [further experiments](NEXT_EXPERIMENTS.md).
+
+## How it works
+```
+hand position -> neural network -> Bayes' rule with the usual work order -> wait / get ready / go -> arm motion
+camera image  -> tool positions ------------------------------------------------------------------^
+```
+
+| Part | Where | What I used |
+|---|---|---|
+| Guess the part | `toolhelper/guess.py` | small GRU network, compared with a straight line |
+| How sure? Go or wait? | `toolhelper/belief.py` | Bayes' rule, measured time costs |
+| Move the arm | `kinematics.py`, `motion.py`, `control.py` in `toolhelper/` | inverse kinematics, smooth motion and torque control, without a robotics library (mass matrix from MuJoCo) |
+| Slow down near the hand | `toolhelper/safety.py` | distance rule |
+| Find the tools | `toolhelper/perception.py` | simulated RGB-D camera, point clouds; mean error 0.9 to 2.3 mm |
+| Run as robot software | `ros2_ws/` | ROS 2, three Python nodes and one C++ node; 9 ms from hand to command (median) |
+| Tool holder | `cad/holder.py` | CAD model (CadQuery) |
 
 ## Limits
-- **Real movements, but a laboratory task:** the hand already carries a small object to a target, it does not reach for a part. People were told to be
-  fast and precise, saw the target 1 to 2 s before the start sound, and never change their mind. Real work will be harder to guess.
-- The movements come from **motion capture, not a camera**. We added 4 mm noise and take 30 positions per second. The point is the carried object, not the fingers.
-- The authors already filled short gaps (up to 5 samples, 20 ms) in the capture software, partly with later samples. This cannot be undone. The exported files
-  had no missing samples, so our own filling (last seen position only) was never needed.
-- The paths are turned and moved into our scene, not scaled. Hand positions after the recording ends stay at the target.
-- The simulated training reaches have movement times chosen after looking at training people.
-- Tools are **fixed to the gripper on contact** (a weld, if the fingers are within 10 x 25 x 15 mm of the grip point). Grasp friction is not simulated, and
-  tools do not collide with the holder or each other. A test checks that held tools pass the others with more than 5 cm between their axes.
-- The safety distance is a simplified rule and **not a certified safety function**. The hand is one ball; the forearm is ignored.
-- Robot C differs from B in two things: when it starts, and that it may correct itself before the hand arrives. Step 3 does not separate them, step 9 does.
-- The decision limit uses one average saving and loss (start at 50% of the reach), although both change during the reach.
-- The planner stops at every waypoint, so all times are longer than a tuned robot would need.
-- The holder is 560 mm long, more than most 3D printers can make in one piece. It was not printed.
-
+- The robot and the camera are simulated. A tool is attached to the gripper on contact, so real gripping is not tested.
+- The recorded people moved a small object quickly in a laboratory and never changed their mind. Real work is harder to predict.
+- The distance rule is simple and not a certified safety function.
 
 ## Run it
 ```bash
@@ -138,30 +78,27 @@ git -C third_party/mujoco_menagerie sparse-checkout set franka_emika_panda      
 python -m pytest
 python scripts/step1_guess.py && python scripts/step2_costs.py && python scripts/step3_compare.py && python scripts/step4_watch.py
 python scripts/step9_weaknesses.py && python scripts/step9_experiments.py
-# step 7: download the data (1.9 GB, link below) and unpack it so that data/ruhr/Output/measurement exists
+# real hands: download the data (1.9 GB, link below) and unpack it so that data/ruhr/Output/measurement exists
 python scripts/step7_guess.py develop && python scripts/step7_replay.py develop
 python scripts/step7_guess.py test && python scripts/step7_replay.py test
 python cad/holder.py && python scripts/make_video.py
 ```
-Seeds are fixed. ROS 2: see [ros2_ws/README.md](ros2_ws/README.md).
+ROS 2: see [ros2_ws/README.md](ros2_ws/README.md). Longer video (60 s, half speed): [tool_helper.mp4](video/tool_helper.mp4).
 
 ## Prior work
-Details and differences: [PRIOR_WORK.md](PRIOR_WORK.md).
-- Hoffman and Breazeal 2007, [Cost-Based Anticipatory Action Selection for Human-Robot Fluency](https://doi.org/10.1109/tro.2007.907483): weighing the cost of early actions
-- [When to Act, arXiv 2601.04982](https://arxiv.org/abs/2601.04982): act only when the calibrated confidence is high
-- [AHEAD, arXiv 2607.15172](https://arxiv.org/abs/2607.15172): predict the target from hand motion, start the robot early
-- [Proactive Human-Robot Co-Assembly, arXiv 2306.11862](https://arxiv.org/abs/2306.11862): intention prediction with safe control
-- Wagner et al. 2024, [robotic scrub nurse](https://doi.org/10.1038/s43856-024-00581-0): predicting the next instrument
-- [MayB](https://github.com/iamnih4l/MayB): very close project; no code of it was read or copied
-- Related: [arXiv 2503.05301](https://arxiv.org/abs/2503.05301), watching a human hand to learn how a mechanism moves
+More in [PRIOR_WORK.md](PRIOR_WORK.md).
+- Hoffman and Breazeal 2007: [weighing the cost of early actions](https://doi.org/10.1109/tro.2007.907483)
+- [When to Act](https://arxiv.org/abs/2601.04982) (2026): act only when sure enough
+- [AHEAD](https://arxiv.org/abs/2607.15172) (2026): predict the target from hand motion and start the robot early
+- [Proactive Human-Robot Co-Assembly](https://arxiv.org/abs/2306.11862) (2023): predict the intention, move safely
+- Wagner et al. 2024: [robotic scrub nurse](https://doi.org/10.1038/s43856-024-00581-0) that predicts the next instrument
+- [MayB](https://github.com/iamnih4l/MayB): a very similar project; none of its code was read or copied
 
-## Data
-**Ruhr Hand Motion Catalog**, T. Sziburis, S. Blex, T. Glasmachers, I. Iossifidis, 2025: [paper](https://doi.org/10.1038/s41597-025-05576-7), [data](https://doi.org/10.17605/OSF.IO/J3QC8),
-licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Changes we made:** only the right hand, optical system, targets 4 to 7; middle of the two markers; 30 of 250 samples per
-second; 4 mm noise added; turned and moved into our scene. The data itself is not in this repository. The authors have no part in this project and do not endorse it.
-The numbers of the test people are in [step7_split.json](results/step7_split.json).
+## Data and software
+**Hand data:** Ruhr Hand Motion Catalog by T. Sziburis, S. Blex, T. Glasmachers and I. Iossifidis, 2025 ([paper](https://doi.org/10.1038/s41597-025-05576-7), [data](https://doi.org/10.17605/OSF.IO/J3QC8)), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Changes: right hand, targets 4 to 7, 30 samples per second, 4 mm noise added, moved into our scene; 25 of 600 test movements left out ([list](results/step7_dropped.csv)).
+The data is not in this repository. The authors are not involved in this project and do not endorse it.
 
-## Used software
-[MuJoCo](https://github.com/google-deepmind/mujoco) (Apache-2.0), Franka model from [mujoco_menagerie](https://github.com/google-deepmind/mujoco_menagerie/tree/main/franka_emika_panda) (Apache-2.0, not included here),
-[PyTorch](https://pytorch.org) (BSD-3), [Open3D](https://www.open3d.org) (MIT), [CadQuery](https://github.com/CadQuery/cadquery) (Apache-2.0),
-[ROS 2 Jazzy](https://docs.ros.org/en/jazzy/) through [RoboStack](https://robostack.github.io), NumPy, SciPy, Matplotlib. Own code: MIT, see LICENSE.
+**Software:** [MuJoCo](https://github.com/google-deepmind/mujoco) and the Franka model from [mujoco_menagerie](https://github.com/google-deepmind/mujoco_menagerie/tree/main/franka_emika_panda) (Apache-2.0), [PyTorch](https://pytorch.org) (BSD-3), [Open3D](https://www.open3d.org) (MIT),
+[CadQuery](https://github.com/CadQuery/cadquery) (Apache-2.0), [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/) through [RoboStack](https://robostack.github.io), NumPy, SciPy, Matplotlib. The camera part partly reuses my project [surgical-tray-3d-perception](https://github.com/1371aliahmadi/surgical-tray-3d-perception).
+Own code: MIT, see [LICENSE](LICENSE).
