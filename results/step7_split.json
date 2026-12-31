@@ -1,0 +1,39 @@
+{
+ "seed": 7,
+ "note": "random split of the 31 people, drawn before any data file was opened; numbers are the public person numbers",
+ "test": [
+  1,
+  6,
+  8,
+  9,
+  10,
+  15,
+  16,
+  20,
+  22,
+  23,
+  24,
+  25,
+  29,
+  30,
+  31
+ ],
+ "train": [
+  14,
+  26,
+  28,
+  7,
+  17,
+  27,
+  19,
+  12,
+  4,
+  18,
+  3,
+  2,
+  21,
+  13,
+  5,
+  11
+ ]
+}
